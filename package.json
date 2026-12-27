@@ -1,0 +1,16 @@
+{
+  "name": "mqa-appium-homework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MQA-134: blank input and new activity checks",
+  "scripts": {
+    "server": "appium --address 127.0.0.1 --port 4723",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "doctor": "appium driver doctor uiautomator2"
+  },
+  "devDependencies": {
+    "appium": "^3.0.0",
+    "appium-uiautomator2-driver": "^8.7.3",
+    "webdriverio": "^9.0.0"
+  }
+}
