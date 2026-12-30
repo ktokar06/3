@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { remote } from 'webdriverio';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MainPage } from './pageobjects/main.page.mjs';
+import { ShowTextPage } from './pageobjects/show-text.page.mjs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const app = process.env.APP_APK ?? path.resolve(dir, '../../09_UIAutomator/app/build/outputs/apk/debug/app-debug.apk');
 const pkg = 'ru.netology.testing.uiautomator';
 let driver;
-const byId = (id) => driver.$(`id=${pkg}:id/${id}`);
+let mainPage;
+let showTextPage;
 
 beforeEach(async () => {
   driver = await remote({
@@ -25,7 +28,9 @@ beforeEach(async () => {
       'appium:newCommandTimeout': 120
     }
   });
-  await (await byId('userInput')).waitForDisplayed({ timeout: 10000 });
+  mainPage = new MainPage(driver, pkg);
+  showTextPage = new ShowTextPage(driver, pkg);
+  await mainPage.waitForOpen();
 });
 
 afterEach(async () => {
@@ -34,26 +39,24 @@ afterEach(async () => {
 });
 
 test('empty string and spaces preserve the existing text', async () => {
-  const input = await byId('userInput');
-  await input.setValue('Saved text');
-  await (await byId('buttonChange')).click();
-  await driver.waitUntil(async () => (await (await byId('textToBeChanged')).getText()) === 'Saved text', { timeout: 5000 });
+  await mainPage.enterText('Saved text');
+  await mainPage.changeText();
+  await driver.waitUntil(async () => (await mainPage.textToBeChanged.getText()) === 'Saved text', { timeout: 5000 });
   for (const value of ['', '   ']) {
-    await input.clearValue();
-    if (value) await input.setValue(value);
-    const actualInput = await input.getText();
-    assert.equal(await input.getAttribute('text'), value, `Input was not set correctly: ${actualInput}`);
-    await (await byId('buttonChange')).click();
-    assert.equal(await (await byId('textToBeChanged')).getText(), 'Saved text');
+    await mainPage.userInput.clearValue();
+    if (value) await mainPage.enterText(value);
+    const actualInput = await mainPage.userInput.getText();
+    assert.equal(await mainPage.userInput.getAttribute('text'), value, `Input was not set correctly: ${actualInput}`);
+    await mainPage.changeText();
+    assert.equal(await mainPage.textToBeChanged.getText(), 'Saved text');
   }
 });
 
 test('new activity shows the exact entered text', async () => {
   const text = 'Netology 42';
-  await (await byId('userInput')).setValue(text);
-  await (await byId('buttonActivity')).click();
-  const result = await byId('text');
-  await result.waitForDisplayed({ timeout: 5000 });
+  await mainPage.enterText(text);
+  await mainPage.openActivity();
+  await showTextPage.waitForOpen();
   assert.equal(await driver.getCurrentActivity(), '.ShowTextActivity');
-  assert.equal(await result.getText(), text);
+  assert.equal(await showTextPage.result.getText(), text);
 });
